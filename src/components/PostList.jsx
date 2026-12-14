@@ -1,129 +1,180 @@
 
-import React from 'react'
-import { fetchPosts, fetchTags, addPost } from "../api/api";
+import { useState } from "react";
 import {
-    useMutation,
-    useQuery,
-    useQueryClient
+  useMutation,
+  useQuery,
+  useQueryClient
 } from "@tanstack/react-query";
 
+import { fetchPosts, fetchTags, addPost } from "../api/api";
+
 function PostList() {
+  const [page, setPage] = useState(1);
 
-    const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
 
-    const {
-        data = [],
-        isError: postError,
-        error,
-        isLoading,
-    } = useQuery({
-        queryKey: ["posts", "id"],
-        queryFn: fetchPosts,
-    });
+  // Fetch Posts
+  const {
+    data: postData,
+    isError,
+    error,
+    isLoading,
+    isPlaceholderData,
+    isFetching,
+  } = useQuery({
+    queryKey: ["posts", { page }],
+    queryFn: () => fetchPosts(page),
+    staleTime: 1000 * 60 * 5,
+    placeholderData: (previousData) => previousData,
+  });
 
-    const {
-        data: tagData = [],
-        isError: isTagError,
-        error: tagError,
-        isLoading: isTagLoading,
-    } = useQuery({
-        queryKey: ["tagsData"],
-        queryFn: fetchTags
-    });
+  // Fetch Tags
+  const {
+    data: tagsData = [],
+    isLoading: isTagsLoading,
+    isError: isTagsError,
+    error: tagsError,
+  } = useQuery({
+    queryKey: ["tags"],
+    queryFn: fetchTags,
+    staleTime: Infinity,
+  });
 
-    const {
-        mutate,
-        isError: isPostError,
-        isPending,
-    } = useMutation({
-        mutationFn: addPost,
+  // Mutation
+  const {
+    mutate,
+    isPending,
+    isError: isPostError,
+    reset,
+  } = useMutation({
+    mutationFn: addPost,
+    retry: 3,
 
-        onSuccess: (data, variables, context) => {
-            queryClient.invalidateQueries({
-                queryKey: ["posts"]
-            });
-        },
+    onMutate: async () => {
+      await queryClient.cancelQueries({
+        queryKey: ["posts"],
+      });
+    },
 
-        onError: (error, variables, context) => {
-            console.log(error);
-        },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["posts"],
+      });
+    },
+  });
 
-        onSettled: (data, error, variables, context) => {
-            console.log("Mutation completed");
-        }
-    });
+  // Form Submit
+  const handleSubmit = (e) => {
+    e.preventDefault();
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const formData = new FormData(e.target);
 
-        const formData = new FormData(e.target);
+    const title = formData.get("title");
+    const tags = formData.getAll("tags");
 
-        const title = formData.get("title");
-        const tags = formData.getAll("tags");
+    if (!title?.trim() || tags.length === 0) return;
 
-        if (!title?.trim() || tags.length === 0) return;
+    mutate({ title, tags });
 
-        mutate({
-            id: data.length + 1,
-            title,
-            tags
-        });
+    e.target.reset();
+  };
 
-        e.target.reset();
-    };
+  if (isLoading || isTagsLoading) {
+    return <p>Loading...</p>;
+  }
 
-    if (isLoading || isTagLoading) return <p>Loading...</p>;
+  if (isError) {
+    return <p>{error?.message}</p>;
+  }
 
-    if (postError) return <p>{error?.message}</p>;
+  if (isTagsError) {
+    return <p>{tagsError?.message}</p>;
+  }
 
-    if (isTagError) return <p>{tagError?.message}</p>;
+  return (
+    <div className="container">
 
-    return (
-        <div className='container'>
+      {/* Form */}
+      <form onSubmit={handleSubmit}>
 
-            <form onSubmit={handleSubmit}>
+        {isPostError && (
+          <h5 onClick={() => reset()}>
+            Unable to Post
+          </h5>
+        )}
 
-                <input
-                    type="text"
-                    placeholder='Enter your post..'
-                    className="postbox"
-                    name="title"
-                />
+        <input
+          type="text"
+          placeholder="Enter your post.."
+          className="postbox"
+          name="title"
+        />
 
-                <div className="tags">
-                    {tagData.map((tag) => (
-                        <div key={tag}>
-                            <input
-                                name="tags"
-                                value={tag}
-                                id={tag}
-                                type="checkbox"
-                            />
-                            <label htmlFor={tag}>{tag}</label>
-                        </div>
-                    ))}
-                </div>
+        <div className="tags">
+          {tagsData.map((tag) => (
+            <div key={tag}>
+              <input
+                name="tags"
+                id={tag}
+                value={tag}
+                type="checkbox"
+              />
 
-                <button disabled={isPending}>
-                    {isPending ? "Posting..." : "Post"}
-                </button>
+              <label htmlFor={tag}>
+                {tag}
+              </label>
+            </div>
+          ))}
+        </div>
 
-            </form>
+        <button disabled={isPending}>
+          {isPending ? "Posting..." : "Post"}
+        </button>
 
-            {isPostError && <p>Failed to add post.</p>}
+      </form>
 
-            {data.map((posts) => (
-                <div key={posts.id} className='post'>
-                    {posts.title}
+      {/* Display Posts */}
+      {postData?.map((post) => (
+        <div key={post.id} className="post">
 
-                    {posts.tags.map((tag) => (
-                        <span key={tag}> {tag}</span>
-                    ))}
-                </div>
-            ))}
+          <div>{post.title}</div>
+
+          {post.tags?.map((tag) => (
+            <span key={tag}> {tag}</span>
+          ))}
 
         </div>
-    );
+      ))}
+
+      {/* Pagination */}
+      <div className="pages">
+
+        <button
+          onClick={() => {
+            setPage((old) => Math.max(old - 1, 1));
+          }}
+          disabled={page === 1 || isFetching}
+        >
+          Previous Page
+        </button>
+
+        <span>Page: {page}</span>
+
+        <button
+          onClick={() => {
+            setPage((old) => old + 1);
+          }}
+          disabled={isFetching || isPlaceholderData}
+        >
+          Next Page
+        </button>
+
+      </div>
+
+      {isFetching && <p>Fetching posts...</p>}
+
+    </div>
+  );
 }
 
 export default PostList;
