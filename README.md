@@ -1,160 +1,290 @@
-# TanStack Query (React): Overview
+<div align="center">
 
-Summary of the official [Overview page](https://tanstack.com/query/latest/docs/framework/react/overview) for TanStack Query v5 (formerly known as React Query).
+# TanStack Query Playground
 
----
+A hands-on React project exploring **TanStack Query (React Query)** for fetching, caching, and updating server state.
 
-## 1. Definition
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-v5-FF4154?logo=reactquery&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-TanStack Query is a library for **fetching, caching, synchronizing, and updating server state** in web applications. The docs describe it as the "missing data-fetching library" for the web: most frameworks give you no standard way to handle remote data, and Query fills that gap.
+[Live Demo](#) · [Report a Bug](https://github.com/parthsawang/Tanstack-Query/issues) · [Request a Feature](https://github.com/parthsawang/Tanstack-Query/issues)
 
----
-
-## 2. Motivation: The Problem It Solves
-
-Most frameworks have no opinionated, complete way to fetch and update data. Developers usually end up in one of two places:
-
-- building a meta-framework with fixed data-fetching rules, or
-- inventing their own approach by mixing component state, side effects, and general-purpose state libraries.
-
-### Server state vs. client state
-
-Traditional state libraries suit **client state**, but **server state** behaves differently. It:
-
-- lives remotely, in a place you may not own or control
-- needs asynchronous APIs to read and write
-- is shared, so other people can change it without you knowing
-- can go out of date in your app if you are not careful
-
-### Challenges that follow from this
-
-- Caching (the docs call it possibly the hardest thing in programming)
-- Deduplicating identical requests into one
-- Refreshing stale data in the background
-- Knowing when data is stale
-- Reflecting updates as quickly as possible
-- Performance work such as pagination and lazy loading
-- Memory management and garbage collection of server state
-- Memoizing results with structural sharing
-
-TanStack Query handles these out of the box with zero configuration, and you can customize it as your app grows.
+</div>
 
 ---
 
-## 3. Benefits
+## Table of Contents
 
-| Benefit | What it means |
-|---|---|
-| Less code | Replaces many lines of hand-written, often misunderstood fetching logic with a few lines of Query |
-| Maintainability | New features are easier because new server-data sources are simple to wire up |
-| Better UX | The app feels faster and more responsive to end users |
-| Efficiency | Can save bandwidth and improve memory performance |
-
----
-
-## 4. Basic Example (React)
-
-The overview's example fetches GitHub stats for the TanStack Query repo.
-
-```tsx
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query'
-
-const queryClient = new QueryClient()
-
-export default function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Example />
-    </QueryClientProvider>
-  )
-}
-
-function Example() {
-  const { isPending, error, data } = useQuery({
-    queryKey: ['repoData'],
-    queryFn: async () => {
-      const response = await fetch(
-        'https://api.github.com/repos/TanStack/query',
-      )
-      if (!response.ok) throw new Error('Failed to fetch repo data')
-      return response.json()
-    },
-  })
-
-  if (isPending) return 'Loading...'
-  if (error) return 'An error has occurred: ' + error.message
-
-  return (
-    <div>
-      <h1>{data.name}</h1>
-      <p>{data.description}</p>
-      <strong>👀 {data.subscribers_count}</strong>{' '}
-      <strong>✨ {data.stargazers_count}</strong>{' '}
-      <strong>🍴 {data.forks_count}</strong>
-    </div>
-  )
-}
-```
-
-### What the code shows
-
-1. **`QueryClient`** creates the cache that holds all query data.
-2. **`QueryClientProvider`** makes that cache available to every component below it.
-3. **`useQuery`** takes two things:
-   - `queryKey`: a unique identifier for the data in the cache
-   - `queryFn`: an async function that fetches the data
-4. **`isPending`, `error`, `data`** are the states you render for loading, failure, and success.
+- [About the Project](#about-the-project)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Usage Examples](#usage-examples)
+- [Key Concepts](#key-concepts)
+- [Scripts](#scripts)
+- [Screenshots](#screenshots)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Resources](#resources)
+- [License](#license)
+- [Author](#author)
 
 ---
 
-## 5. When to Use It
+## About the Project
 
-**Good fit**
-- Any React app that reads or writes data through an API
-- Apps where data is shared across many components
-- Apps that need caching, background refresh, pagination, or optimistic updates
+This repository demonstrates how to use [TanStack Query](https://tanstack.com/query/latest) to manage asynchronous server state in React applications. It covers the core patterns you need in real projects: queries, mutations, caching, invalidation, pagination, and more.
 
-**Not the right tool for**
-- Purely local UI state (toggles, modals, form drafts). Use component state or a client-state library instead.
+**Why TanStack Query?**
 
----
-
-## 6. Getting Started Pages (docs sidebar)
-
-| Page | Purpose |
-|---|---|
-| [Overview](https://tanstack.com/query/latest/docs/framework/react/overview) | The page summarized here |
-| [Installation](https://tanstack.com/query/latest/docs/framework/react/installation) | Install and set up |
-| [Quick Start](https://tanstack.com/query/latest/docs/framework/react/quick-start) | Minimal working example |
-| [Devtools](https://tanstack.com/query/latest/docs/framework/react/devtools) | Inspect the cache while developing |
-| [Comparison](https://tanstack.com/query/latest/docs/framework/react/comparison) | How Query compares to alternatives |
-| [TypeScript](https://tanstack.com/query/latest/docs/framework/react/typescript) | Typing queries and mutations |
-| [GraphQL](https://tanstack.com/query/latest/docs/framework/react/graphql) | Using Query with GraphQL |
-| [React Native](https://tanstack.com/query/latest/docs/framework/react/react-native) | Using Query in React Native |
+- Removes boilerplate `useEffect` + `useState` fetching code
+- Caches responses and avoids duplicate network requests
+- Keeps UI in sync with the server through background refetching
+- Gives built-in loading, error, and success states
 
 ---
 
-## 7. Suggested Learning Path
+## Features
 
-1. Read the Overview (motivation and example).
-2. Follow Installation and Quick Start.
-3. Add the Devtools to see the cache working.
-4. Work through the Guides, starting with Important Defaults.
-5. Use the API Reference as you build.
+- ✅ Fetching data with `useQuery`
+- ✅ Creating, updating, and deleting data with `useMutation`
+- ✅ Automatic caching and background refetching
+- ✅ Query invalidation after mutations
+- ✅ Loading and error state handling
+- ✅ Pagination / infinite scroll
+- ✅ React Query Devtools integration
 
-Other resources named on the page:
-- The official TanStack Query Course: https://query.gg
-- Article "Why You Want React Query": https://tkdodo.eu/blog/why-you-want-react-query
-- Runnable example: https://stackblitz.com/github/TanStack/query/tree/main/examples/react/simple
+> Edit this list to match what your project actually implements.
 
 ---
 
-## 8. Install
+## Tech Stack
+
+| Category        | Technology                                      |
+| --------------- | ----------------------------------------------- |
+| Framework       | [React](https://react.dev/)                     |
+| Build Tool      | [Vite](https://vitejs.dev/)                     |
+| Data Fetching   | [TanStack Query](https://tanstack.com/query)    |
+| HTTP Client     | Fetch API / [Axios](https://axios-http.com/)    |
+| Styling         | CSS / Tailwind CSS                              |
+| Mock API        | [JSONPlaceholder](https://jsonplaceholder.typicode.com/) |
+
+---
+
+## Project Structure
 
 ```bash
-npm install @tanstack/react-query
+Tanstack-Query/
+├── public/
+├── src/
+│   ├── api/              # API functions (fetchPosts, createPost, ...)
+│   ├── components/       # Reusable UI components
+│   ├── hooks/            # Custom hooks wrapping useQuery / useMutation
+│   ├── pages/            # Page-level components
+│   ├── App.jsx           # Root component
+│   ├── main.jsx          # Entry point + QueryClientProvider
+│   └── index.css
+├── .gitignore
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
 ```
+
+> Update the tree to match your real folders.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) v18 or higher
+- npm, yarn, or pnpm
+
+### Installation
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/parthsawang/Tanstack-Query.git
+
+# 2. Move into the project folder
+cd Tanstack-Query
+
+# 3. Install dependencies
+npm install
+
+# 4. Start the development server
+npm run dev
+```
+
+The app will be available at `http://localhost:5173`.
+
+---
+
+## Usage Examples
+
+### 1. Setting up the QueryClient
+
+```jsx
+// src/main.jsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import App from "./App";
+
+const queryClient = new QueryClient();
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <QueryClientProvider client={queryClient}>
+    <App />
+    <ReactQueryDevtools initialIsOpen={false} />
+  </QueryClientProvider>
+);
+```
+
+### 2. Fetching data with `useQuery`
+
+```jsx
+import { useQuery } from "@tanstack/react-query";
+
+const fetchPosts = async () => {
+  const res = await fetch("https://jsonplaceholder.typicode.com/posts");
+  if (!res.ok) throw new Error("Failed to fetch posts");
+  return res.json();
+};
+
+export default function Posts() {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ["posts"],
+    queryFn: fetchPosts,
+  });
+
+  if (isPending) return <p>Loading...</p>;
+  if (isError) return <p>Error: {error.message}</p>;
+
+  return (
+    <ul>
+      {data.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### 3. Updating data with `useMutation`
+
+```jsx
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+export default function AddPost() {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (newPost) =>
+      fetch("https://jsonplaceholder.typicode.com/posts", {
+        method: "POST",
+        body: JSON.stringify(newPost),
+        headers: { "Content-Type": "application/json" },
+      }).then((res) => res.json()),
+    onSuccess: () => {
+      // Refetch the posts list after a successful mutation
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+
+  return (
+    <button
+      onClick={() => mutation.mutate({ title: "Hello", body: "World", userId: 1 })}
+      disabled={mutation.isPending}
+    >
+      {mutation.isPending ? "Adding..." : "Add Post"}
+    </button>
+  );
+}
+```
+
+---
+
+## Key Concepts
+
+| Concept            | Description                                                                 |
+| ------------------ | --------------------------------------------------------------------------- |
+| **Query Key**      | Unique identifier for cached data, e.g. `["posts", postId]`                 |
+| **Stale Time**     | How long data is considered fresh before a background refetch is allowed   |
+| **Cache Time (gcTime)** | How long unused data stays in memory before garbage collection         |
+| **Invalidation**   | Marks cached data as outdated so it gets refetched                          |
+| **Mutations**      | Used to create, update, or delete server data                               |
+
+---
+
+## Scripts
+
+| Command           | Description                       |
+| ----------------- | --------------------------------- |
+| `npm run dev`     | Start the development server      |
+| `npm run build`   | Create a production build         |
+| `npm run preview` | Preview the production build      |
+| `npm run lint`    | Run ESLint                        |
+
+---
+
+## Screenshots
+
+<!-- Add screenshots to a /screenshots folder and link them here -->
+
+| Home | Details |
+| ---- | ------- |
+| ![Home](./screenshots/home.png) | ![Details](./screenshots/details.png) |
+
+---
+
+## Roadmap
+
+- [x] Basic data fetching with `useQuery`
+- [x] Mutations with cache invalidation
+- [ ] Optimistic updates
+- [ ] Infinite queries
+- [ ] Prefetching
+- [ ] TypeScript migration
+
+---
+
+## Contributing
+
+Contributions are welcome!
+
+1. Fork the project
+2. Create your feature branch: `git checkout -b feature/amazing-feature`
+3. Commit your changes: `git commit -m "Add amazing feature"`
+4. Push to the branch: `git push origin feature/amazing-feature`
+5. Open a Pull Request
+
+---
+
+## Resources
+
+- [TanStack Query Docs](https://tanstack.com/query/latest/docs/framework/react/overview)
+- [React Documentation](https://react.dev/)
+- [TanStack Query GitHub](https://github.com/TanStack/query)
+
+---
+
+## License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+---
+
+## Author
+
+**Parth Sawang**
+
+- GitHub: [@parthsawang](https://github.com/parthsawang)
+
+⭐ If you found this project helpful, consider giving it a star!
